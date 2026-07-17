@@ -1,0 +1,63 @@
+import { test, expect } from '@playwright/test';
+
+test.use({
+  storageState: 'playwright/.auth/user.json'
+});
+
+test('test', async ({ page }) => {
+  await page.goto('https://test.account.bcregistry.gov.bc.ca/staff/dashboard/active');
+  await page.getByRole('button', { name: 'My Staff Business Registry' }).click();
+  await page.getByRole('link', { name: 'Get Started with a B.C. Based' }).click();
+  await page.getByRole('textbox', { name: 'Action', exact: true }).click();
+  await page.getByText('For businesses that do not').click();
+  await page.getByText('Start a new BC-based business').click();
+  await page.getByRole('textbox', { name: 'Select type of business in B.' }).click();
+  await page.getByText('View all business types').click();
+  await page.getByRole('button', { name: 'Benefit Company' }).click();
+  await page.locator('div:nth-child(2) > .v-input--selection-controls__input > .v-input--selection-controls__ripple').click();
+  await page.getByText('Numbered Company').click();
+  await page.getByRole('button', { name: 'Incorporate Now' }).click();
+  await page.getByRole('button', { name: 'Incorporate a Numbered Company' }).click();
+  await page.getByRole('button').filter({ hasText: /^$/ }).click();
+  await page.locator('#street-address-3').click();
+  await page.locator('#street-address-3').fill('7861 welsley drive');
+  await page.getByText('Welsley Dr', { exact: true }).click();
+  await page.locator('.v-input.inherit-checkbox > .v-input__control > .v-input__slot > .v-input--selection-controls__input > .v-input--selection-controls__ripple').first().click();
+  await page.getByRole('textbox', { name: 'Email Address', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Email Address', exact: true }).fill('vvr@gmail.com');
+  await page.getByRole('textbox', { name: 'Email Address', exact: true }).press('Tab');
+  await page.getByRole('textbox', { name: 'Confirm Email Address' }).fill('vvr@gmail.com');
+  await page.getByRole('link', { name: 'Add People and Roles' }).click();
+  await page.getByRole('button', { name: 'Start by Adding the' }).click();
+  await page.locator('.row.align-center > div:nth-child(2) > .v-input > .v-input__control > .v-input__slot > .v-input--selection-controls__input > .v-input--selection-controls__ripple').click();
+  await page.locator('div:nth-child(3) > .v-input > .v-input__control > .v-input__slot > .v-input--selection-controls__input > .v-input--selection-controls__ripple').click();
+  await page.locator('.v-form > div > .v-input.inherit-checkbox > .v-input__control > .v-input__slot > .v-input--selection-controls__input > .v-input--selection-controls__ripple').click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('link', { name: 'Create Share Structure' }).click();
+  await page.getByRole('button', { name: 'Add Share Class' }).click();
+  await page.getByRole('textbox', { name: 'Class Name [Shares]' }).click();
+  await page.getByRole('textbox', { name: 'Class Name [Shares]' }).fill('share1');
+  await page.getByRole('spinbutton', { name: 'Maximum Number of Shares' }).click();
+  await page.getByRole('spinbutton', { name: 'Maximum Number of Shares' }).fill('1234');
+  await page.locator('div').filter({ hasText: /^Par Value$/ }).nth(1).click();
+  await page.getByRole('spinbutton', { name: 'Par Value' }).fill('1');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('link', { name: 'Incorporation Agreement' }).click();
+  await page.locator('.v-radio > .v-input--selection-controls__input > .v-input--selection-controls__ripple').first().click();
+  await page.getByRole('link', { name: 'Review and Confirm' }).click();
+  await page.getByRole('textbox', { name: 'Legal name of authorized' }).click();
+  await page.getByRole('textbox', { name: 'Legal name of authorized' }).fill('vtt');
+  await page.locator('.v-input.mt-0.pa-5 > .v-input__control > .v-input__slot > .v-input--selection-controls__input > .v-input--selection-controls__ripple').click();
+  await page.getByText('No Fee').click();
+  await page.getByRole('button', { name: 'File and Pay' }).click();
+  await page.goto('https://test.business-dashboard.bcregistry.gov.bc.ca/TWZHNR2Wqq?filing_id=892087&accountid=1999');
+  await page.getByText('Incorporation Application', { exact: true }).click();
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(page.locator('[id="__nuxt"]')).toContainText('FILED AND PENDING');
+  await page.goto('https://test.business-dashboard.bcregistry.gov.bc.ca/TWZHNR2Wqq?filing_id=892087&accountid=1999');
+  await page.getByRole('button', { name: 'Retrieve Business Information' }).click();
+  await expect(page.locator('#bcros-business-details')).toContainText('BC Benefit Company');
+  await page.getByRole('heading', { name: 'B.C. LTD.' }).click();
+  await expect(page.getByRole('heading')).toContainText('B.C. LTD.');
+  await page.goto('https://test.business-dashboard.bcregistry.gov.bc.ca/BC1200716?filing_id=892087&accountid=1999');
+});
