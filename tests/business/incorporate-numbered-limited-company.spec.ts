@@ -122,6 +122,84 @@ test('E2E: Incorporate Numbered Limited Company', async ({ page }) => {
   await expect(page.getByRole('heading')).toContainText('B.C. LTD.');
 });
 
+test('Validation — Email mismatch and People & Roles required field errors', async ({ page }) => {
+  test.setTimeout(8 * 60_000);
+  const inc = new IncorporationPage(page);
+
+  // Navigate to the incorporation wizard
+  await inc.gotoStaffDashboard();
+  await inc.assertOnStaffDashboard();
+  await inc.clickMyStaffBusinessRegistry();
+  await inc.clickGetStartedBCBased();
+  await inc.selectIncorporationOrRegistration();
+  await inc.selectLimitedCompany();
+  await inc.selectNumberedCompany();
+  await inc.clickIncorporateNow();
+  await inc.clickIncorporateNumberedCompany();
+  await inc.dismissSurveyModal();
+
+  await inc.fillRegisteredOfficeAddress(DATA.addressPartial, DATA.addressSuggestion);
+  await inc.checkSameAsMailingAddress();
+
+  // ── Section 1: Email mismatch validation ──────────────────────────────────
+  await page.getByRole('textbox', { name: 'Email Address', exact: true }).fill(DATA.email);
+  await page.getByRole('textbox', { name: 'Email Address', exact: true }).press('Tab');
+  await page.getByRole('textbox', { name: 'Confirm Email Address' }).fill('mismatch@example.com');
+  // Blur to trigger Vuetify validation on the confirm field
+  await page.getByRole('textbox', { name: 'Confirm Email Address' }).press('Tab');
+
+  await expect(page.getByText('Email addresses must match')).toBeVisible({ timeout: 5_000 });
+  console.log('✅  Email mismatch error visible');
+
+  // Fix the confirm email — mismatch error must clear
+  await page.getByRole('textbox', { name: 'Confirm Email Address' }).fill(DATA.email);
+  await page.getByRole('textbox', { name: 'Confirm Email Address' }).press('Tab');
+  await expect(page.getByText('Email addresses must match')).not.toBeVisible({ timeout: 5_000 });
+  await inc.assertEmailFilledCorrectly(DATA.email);
+  console.log('✅  Email mismatch error cleared after fix — both fields match');
+
+  // ── Section 2: People & Roles — required field validation ─────────────────
+  await inc.clickAddPeopleAndRoles();
+  await inc.clickStartByAddingTheIncorporator(); // now clicks "Add a Person"
+
+  // Wait for the Add Person form to open
+  await page.getByRole('textbox', { name: 'First Name' }).waitFor({ state: 'visible', timeout: 10_000 });
+
+  // Click Done without filling any required fields — triggers all validation errors
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.waitForTimeout(500);
+
+  // ── Assert all required field error messages ───────────────────────────────
+  await expect(page.getByText('First name is required')).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByText('Last name is required')).toBeVisible({ timeout: 5_000 });
+  // Role errors appear under each unchecked role checkbox
+  await expect(page.getByText('A role is required').first()).toBeVisible({ timeout: 5_000 });
+  // Address field errors — "This field is required" under Street Address, City, Province, Postal Code
+  await expect(page.getByText('This field is required').first()).toBeVisible({ timeout: 5_000 });
+  console.log('✅  All required field errors visible on empty form submission');
+
+  // ── Fill in required fields and verify errors clear ────────────────────────
+  await page.getByRole('textbox', { name: 'First Name' }).fill('Vishnu');
+  await page.getByRole('textbox', { name: 'Last Name' }).fill('Reddy');
+
+  // Select Director role (clears the role error)
+  await inc.selectDirectorRole();
+
+  // Fill mailing address using standard text inputs (not PCA — Add Person uses manual entry)
+  const addPersonForm = page.locator('#add-edit-org-person');
+  await addPersonForm.getByRole('textbox', { name: 'Street Address', exact: true }).first().fill('7861 Welsley Dr');
+  await addPersonForm.getByLabel('City').first().fill('Burnaby');
+  await addPersonForm.getByRole('button', { name: 'Province' }).first().click();
+  await page.getByRole('option', { name: 'British Columbia' }).click();
+  await addPersonForm.getByLabel('Postal Code').first().fill('V5E 3X4');
+
+  // All required field errors must now be gone
+  await expect(page.getByText('First name is required')).not.toBeVisible({ timeout: 5_000 });
+  await expect(page.getByText('Last name is required')).not.toBeVisible({ timeout: 5_000 });
+  await expect(page.getByText('This field is required').first()).not.toBeVisible({ timeout: 5_000 });
+  console.log('✅  All required field errors cleared after filling in valid data');
+});
+
 test('Validation — Confirm email mismatch shows error and clears on fix', async ({ page }) => {
   test.setTimeout(5 * 60_000);
   const inc = new IncorporationPage(page);
