@@ -123,7 +123,7 @@ test('E2E: Incorporate Numbered Limited Company', async ({ page }) => {
 });
 
 test('Validation — Email mismatch and People & Roles required field errors', async ({ page }) => {
-  test.setTimeout(8 * 60_000);
+  test.setTimeout(10 * 60_000);
   const inc = new IncorporationPage(page);
 
   // Navigate to the incorporation wizard
@@ -193,11 +193,58 @@ test('Validation — Email mismatch and People & Roles required field errors', a
   await page.getByRole('option', { name: 'British Columbia' }).click();
   await addPersonForm.getByLabel('Postal Code').first().fill('V5E 3X4');
 
+  // Check "Delivery Address same as Mailing Address" to avoid the delivery address being empty
+  await addPersonForm.getByRole('checkbox', { name: 'Delivery Address same as Mailing Address' }).check({ force: true });
+
   // All required field errors must now be gone
   await expect(page.getByText('First name is required')).not.toBeVisible({ timeout: 5_000 });
   await expect(page.getByText('Last name is required')).not.toBeVisible({ timeout: 5_000 });
   await expect(page.getByText('This field is required').first()).not.toBeVisible({ timeout: 5_000 });
   console.log('✅  All required field errors cleared after filling in valid data');
+
+  // ── Section 3: Save person, skip Share Structure & Agreement, validate Review & Confirm ──
+
+  // Save the person to mark Add People and Roles as complete
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Done' }).waitFor({ state: 'hidden', timeout: 10_000 });
+
+  // Navigate to Create Share Structure — intentionally add nothing (leaves step ❌)
+  await inc.clickCreateShareStructure();
+
+  // Navigate to Incorporation Agreement — intentionally skip selecting an agreement (leaves step ❌)
+  await inc.clickIncorporationAgreement();
+
+  // Jump straight to Review and Confirm with two incomplete steps
+  // Bypass the POM's waitFor (which waits for the complete-wizard field label)
+  // and instead wait for the "File and Pay" button which is always present.
+  await page.getByRole('link', { name: 'Review and Confirm' }).click();
+  await page.getByRole('button', { name: 'File and Pay' }).waitFor({ state: 'visible', timeout: 15_000 });
+
+  // ── Assert incomplete step warnings in the Review & Confirm summary ────────
+  // Share Structure shows "This step is unfinished." with no share classes in the table
+  await expect(page.getByText('This step is unfinished.').first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('No data available')).toBeVisible({ timeout: 5_000 });
+  console.log('✅  Share Structure "This step is unfinished." and empty table visible');
+
+  // Incorporation Agreement shows "This step is unfinished. Return to this step to finish it"
+  // Target the agreement section card specifically to avoid strict-mode ambiguity
+  await expect(
+    page.locator('#agreement-type-vcard').getByText('Return to this step to finish it')
+  ).toBeVisible({ timeout: 5_000 });
+  console.log('✅  Incorporation Agreement "Return to this step to finish it" visible');
+
+  // ── Assert Confirm Completion section validation ───────────────────────────
+
+  // Trigger legal name field validation by clicking in and tabbing out while empty
+  const legalNameField = page.getByRole('textbox', { name: 'Legal name of completing party' });
+  await legalNameField.click();
+  await legalNameField.press('Tab');
+  await expect(page.getByText('Please enter the full legal name of the completing party')).toBeVisible({ timeout: 5_000 });
+  console.log('✅  "Please enter the full legal name of the completing party" error visible on empty field');
+
+  // ── Assert File and Pay button is visible on Review & Confirm ─────────────
+  await expect(page.getByRole('button', { name: 'File and Pay' })).toBeVisible();
+  console.log('✅  File and Pay button visible — unfinished step warnings shown but submission not blocked at this stage');
 });
 
 test('Validation — Confirm email mismatch shows error and clears on fix', async ({ page }) => {
